@@ -1,6 +1,8 @@
 package com.megalofit.ui.catalog
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -207,9 +209,16 @@ fun CatalogScreen(
             containerColor = scheme.surfaceContainerHigh,
             title = { Text(e.name) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("${e.muscleGroup} · ${e.equipment}", color = scheme.primary, style = MaterialTheme.typography.labelLarge)
                     if (e.description.isNotBlank()) Text(e.description)
+                    if (e.credit.isNotBlank()) {
+                        Text(
+                            "Fuente: ${e.credit} (texto adaptado)",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = scheme.onSurfaceVariant,
+                        )
+                    }
                 }
             },
             confirmButton = { TextButton(onClick = { detail = null }) { Text("Cerrar") } },

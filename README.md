@@ -5,8 +5,13 @@ Entrena a lo grande. 💪
 
 ## Qué hace ya (v0.1)
 
-- **Catálogo** de ~60 ejercicios en español (`app/src/main/assets/exercises.json`) con búsqueda
-  (sin importar tildes) y filtro por grupo muscular. Puedes añadir tus propios ejercicios.
+- **Catálogo** de más de 630 ejercicios en español, con búsqueda (sin importar tildes) y filtro
+  por grupo muscular. Puedes añadir tus propios ejercicios.
+  - `assets/exercises.json`: los ~60 de base, escritos a mano (ganan si hay un nombre repetido).
+  - `assets/exercises_wger.json`: unos 580 de [wger](https://wger.de), **generados** con
+    `python tools/import_wger.py` (filtra los nombres en inglés y los repetidos, junta derecha/izquierda
+    y los asigna a nuestros grupos musculares). Para cambiar algo, cambia el script y vuelve a
+    ejecutarlo; no edites el JSON a mano.
 - **Rutinas**: crea, renombra y borra rutinas. Añade ejercicios desde el catálogo (selección
   múltiple, en el orden en que los tocas) y configura por ejercicio: series, repeticiones **o**
   tiempo de trabajo, y descanso. Reordenar con "Antes / Después". Duración estimada.
@@ -41,10 +46,8 @@ app/src/main/java/com/megalofit/
 
 ## Hoja de ruta
 
-- **Catálogo ampliado**: importar [free-exercise-db](https://github.com/yuhonas/free-exercise-db)
-  (800+ ejercicios con imágenes, dominio público, en inglés) o la API de [wger](https://wger.de)
-  (multilingüe, incluye español, licencia CC-BY-SA). El catálogo ya ignora duplicados por nombre,
-  así que se puede ampliar sin perder lo existente.
+- **Fotos de los ejercicios**: wger tiene imagen para ~240 de los suyos y
+  [free-exercise-db](https://github.com/yuhonas/free-exercise-db) (dominio público) para 870.
 - **Progresión**: gráfica por ejercicio con el peso y el volumen a lo largo del tiempo (los datos
   ya están en el historial).
 - **Música**:
@@ -55,3 +58,11 @@ app/src/main/java/com/megalofit/
   Google Fit, Samsung Health, etc. se comunican con Health Connect, así que no hace falta
   integrarse con cada uno.
 - Textos en `strings.xml` (ahora están en el código) para poder traducir.
+
+## Créditos
+
+Los ejercicios de `exercises_wger.json` vienen de [wger](https://wger.de) y sus colaboradores,
+con licencia [CC-BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (algunos 3.0 o CC0).
+Los textos se han adaptado (sin HTML, nombres unificados, descripciones recortadas). La autoría de
+cada uno se muestra en su ficha dentro de la app. Ese archivo de datos se distribuye bajo la misma
+licencia.

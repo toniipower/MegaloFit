@@ -22,6 +22,16 @@ interface ExerciseDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(exercise: Exercise): Long
 
+    /** Refresca los datos de un ejercicio del catálogo base. Nunca toca los creados por ti. */
+    @Query(
+        """
+        UPDATE exercises SET muscleGroup = :muscleGroup, equipment = :equipment,
+            description = :description, credit = :credit
+        WHERE name = :name AND isCustom = 0
+        """
+    )
+    suspend fun refreshSeed(name: String, muscleGroup: String, equipment: String, description: String, credit: String)
+
     @Query("SELECT id FROM exercises WHERE id IN (:ids)")
     suspend fun existingIds(ids: List<Long>): List<Long>
 

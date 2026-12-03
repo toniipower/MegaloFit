@@ -8,6 +8,9 @@ import com.megalofit.timer.TimerState
 import org.json.JSONArray
 import java.util.Collections
 
+/** Catálogo base, en orden de prioridad. exercises_wger.json lo genera tools/import_wger.py. */
+private val SEED_FILES = listOf("exercises.json", "exercises_wger.json")
+
 class FitRepository(private val db: AppDatabase, private val context: Context) {
     private val exercises = db.exerciseDao()
     private val routines = db.routineDao()
@@ -18,22 +21,32 @@ class FitRepository(private val db: AppDatabase, private val context: Context) {
 
     // --- Catálogo ---------------------------------------------------------------------------
 
-    /** Carga assets/exercises.json. Los ya existentes se ignoran, los nuevos se añaden. */
+    /**
+     * Carga el catálogo base de assets: añade los ejercicios nuevos y actualiza los que ya
+     * estaban (por nombre), salvo los creados por ti. Va primero exercises.json (escrito a mano)
+     * para que gane ante un duplicado.
+     */
     suspend fun syncSeedExercises() {
-        val seed = withContext(Dispatchers.IO) {
-            val json = context.assets.open("exercises.json").bufferedReader().use { it.readText() }
-            val array = JSONArray(json)
-            (0 until array.length()).map { i ->
-                val o = array.getJSONObject(i)
-                Exercise(
-                    name = o.getString("name"),
-                    muscleGroup = o.getString("muscle"),
-                    equipment = o.optString("equipment", "Peso corporal"),
-                    description = o.optString("description", ""),
-                )
-            }
+        val seed = withContext(Dispatchers.IO) { SEED_FILES.flatMap(::readSeed) }.distinctBy { it.name }
+        db.withTransaction {
+            exercises.insertAll(seed)
+            seed.forEach { exercises.refreshSeed(it.name, it.muscleGroup, it.equipment, it.description, it.credit) }
         }
-        exercises.insertAll(seed)
+    }
+
+    private fun readSeed(file: String): List<Exercise> {
+        val json = context.assets.open(file).bufferedReader().use { it.readText() }
+        val array = JSONArray(json)
+        return (0 until array.length()).map { i ->
+            val o = array.getJSONObject(i)
+            Exercise(
+                name = o.getString("name"),
+                muscleGroup = o.getString("muscle"),
+                equipment = o.optString("equipment", "Peso corporal"),
+                description = o.optString("description", ""),
+                credit = o.optString("credit", ""),
+            )
+        }
     }
 
     /** @return false si ya existe un ejercicio con ese nombre. */

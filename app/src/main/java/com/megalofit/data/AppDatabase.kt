@@ -14,10 +14,11 @@ import androidx.room.RoomDatabase
         WorkoutSession::class,
         SessionSet::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
-    // v2 solo añade las tablas del historial: Room genera la migración a partir de schemas/.
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    // Room genera las migraciones a partir de schemas/:
+    // v2 añade las tablas del historial; v3 añade Exercise.credit.
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun exerciseDao(): ExerciseDao

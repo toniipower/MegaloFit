@@ -1,5 +1,6 @@
 package com.megalofit.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -16,6 +17,9 @@ data class Exercise(
     val description: String = "",
     /** true = creado por el usuario (se puede borrar); false = viene del catálogo base. */
     val isCustom: Boolean = false,
+    /** Autoría y licencia si el ejercicio viene de una fuente externa (p. ej. wger). Vacío = propio. */
+    @ColumnInfo(defaultValue = "")
+    val credit: String = "",
 )
 
 @Entity(tableName = "routines")
