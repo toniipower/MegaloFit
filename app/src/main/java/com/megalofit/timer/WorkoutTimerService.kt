@@ -97,6 +97,8 @@ class WorkoutTimerService : Service() {
     private fun startWorkout(routineId: Long) {
         tickJob?.cancel()
         tickJob = null
+        // Si había otro entrenamiento a medias, se guarda lo hecho antes de empezar el nuevo.
+        engine.state.value.takeIf { !it.finished }?.let { saveSession(it) }
         scope.launch {
             val repo = (application as MegaloFitApp).repository
             val routine = repo.getRoutine(routineId)
@@ -162,7 +164,21 @@ class WorkoutTimerService : Service() {
         }
     }
 
+    /**
+     * Guarda el entrenamiento en el historial. Va en el scope de la app porque el servicio se
+     * detiene justo después. Si no se ha hecho ninguna serie, no se guarda nada.
+     */
+    private fun saveSession(s: TimerState) {
+        if (!s.active || s.startedAt == 0L) return
+        val app = application as MegaloFitApp
+        app.appScope.launch {
+            val id = app.repository.saveSession(s) ?: return@launch
+            if (s.finished) engine.markSaved(s.startedAt, id)
+        }
+    }
+
     private fun onWorkoutFinished() {
+        saveSession(engine.state.value)
         releaseWakeLock()
         // DETACH: la notificación de "completada" se queda, pero ya no es fija.
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
@@ -172,6 +188,8 @@ class WorkoutTimerService : Service() {
     private fun stopWorkout() {
         tickJob?.cancel()
         tickJob = null
+        // Terminado antes de tiempo: se guarda lo hecho (si ya había acabado, ya está guardado).
+        engine.state.value.takeIf { !it.finished }?.let { saveSession(it) }
         engine.stop()
         releaseWakeLock()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)

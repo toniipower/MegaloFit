@@ -23,6 +23,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,7 +57,7 @@ import com.megalofit.util.formatClock
 import com.megalofit.util.formatElapsed
 
 @Composable
-fun WorkoutScreen(onClose: () -> Unit) {
+fun WorkoutScreen(onClose: () -> Unit, onOpenSession: (Long) -> Unit) {
     val context = LocalContext.current
     val s by WorkoutTimer.engine.state.collectAsStateWithLifecycle()
     var confirmStop by remember { mutableStateOf(false) }
@@ -70,10 +71,17 @@ fun WorkoutScreen(onClose: () -> Unit) {
 
     when {
         !s.active -> NoWorkout(onClose)
-        s.finished -> Finished(s) {
-            WorkoutTimerService.dismiss(context)
-            onClose()
-        }
+        s.finished -> Finished(
+            s = s,
+            onClose = {
+                WorkoutTimerService.dismiss(context)
+                onClose()
+            },
+            onLogWeights = { id ->
+                WorkoutTimerService.dismiss(context)
+                onOpenSession(id)
+            },
+        )
         else -> ActiveWorkout(
             s = s,
             onMinimize = onClose,
@@ -221,7 +229,7 @@ private fun ActiveWorkout(
 }
 
 @Composable
-private fun Finished(s: TimerState, onClose: () -> Unit) {
+private fun Finished(s: TimerState, onClose: () -> Unit, onLogWeights: (Long) -> Unit) {
     val sets = s.steps.count { it.type == PhaseType.WORK }
     Column(
         Modifier.fillMaxSize().padding(24.dp),
@@ -237,9 +245,30 @@ private fun Finished(s: TimerState, onClose: () -> Unit) {
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            if (s.sessionId != null) "Guardado en el historial" else "Guardando en el historial…",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Spacer(Modifier.height(48.dp))
-        Button(onClick = onClose, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(64.dp)) {
-            Text("CERRAR", style = MaterialTheme.typography.titleMedium)
+        val sessionId = s.sessionId
+        if (sessionId != null) {
+            Button(
+                onClick = { onLogWeights(sessionId) },
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth().height(64.dp),
+            ) { Text("ANOTAR PESOS", style = MaterialTheme.typography.titleMedium) }
+            Spacer(Modifier.height(12.dp))
+            FilledTonalButton(
+                onClick = onClose,
+                shape = RoundedCornerShape(20.dp),
+                modifier = Modifier.fillMaxWidth().height(56.dp),
+            ) { Text("CERRAR", style = MaterialTheme.typography.titleMedium) }
+        } else {
+            Button(onClick = onClose, shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth().height(64.dp)) {
+                Text("CERRAR", style = MaterialTheme.typography.titleMedium)
+            }
         }
     }
 }

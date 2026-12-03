@@ -17,6 +17,7 @@ data class WorkoutStep(
     /** 0 = paso manual (por repeticiones): no hay cuenta atrás, avanzas tú. */
     val durationSec: Int,
     val nextLabel: String? = null,
+    val exerciseId: Long = 0,
 ) {
     val durationMs: Long get() = durationSec * 1000L
     val isTimed: Boolean get() = durationSec > 0
@@ -32,8 +33,16 @@ data class TimerState(
     val running: Boolean = false,
     val active: Boolean = false,
     val finished: Boolean = false,
+    /** Hora de reloj (epoch ms) a la que empezó, para el historial. */
+    val startedAt: Long = 0,
+    /** Id en el historial, cuando ya se ha guardado al terminar. */
+    val sessionId: Long? = null,
 ) {
     val current: WorkoutStep? get() = steps.getOrNull(index)
+
+    /** Series de trabajo ya hechas: todas si ha terminado, si no las anteriores al paso actual. */
+    fun completedWorkSteps(): List<WorkoutStep> =
+        steps.take(if (finished) steps.size else index).filter { it.type == PhaseType.WORK }
 }
 
 object WorkoutPlan {
@@ -54,6 +63,7 @@ object WorkoutPlan {
                     totalSets = sets,
                     reps = item.reps,
                     durationSec = item.workSeconds.coerceAtLeast(0),
+                    exerciseId = row.exercise.id,
                 )
                 val isLastOfWorkout = i == items.lastIndex && set == sets
                 if (!isLastOfWorkout && item.restSeconds > 0) {
@@ -96,7 +106,12 @@ class WorkoutEngine(private val clock: () -> Long = { SystemClock.elapsedRealtim
     private var runningSince = 0L
     private var activeAccum = 0L
 
-    fun start(routineId: Long, routineName: String, steps: List<WorkoutStep>) {
+    fun start(
+        routineId: Long,
+        routineName: String,
+        steps: List<WorkoutStep>,
+        startedAt: Long = System.currentTimeMillis(),
+    ) {
         require(steps.isNotEmpty()) { "La rutina no tiene pasos" }
         val now = clock()
         activeAccum = 0L
@@ -111,6 +126,7 @@ class WorkoutEngine(private val clock: () -> Long = { SystemClock.elapsedRealtim
             remainingMs = first,
             running = true,
             active = true,
+            startedAt = startedAt,
         )
     }
 
@@ -176,6 +192,12 @@ class WorkoutEngine(private val clock: () -> Long = { SystemClock.elapsedRealtim
     fun next() = jumpTo(_state.value.index + 1)
 
     fun previous() = jumpTo((_state.value.index - 1).coerceAtLeast(0))
+
+    /** Apunta el id del historial, si sigue siendo el mismo entrenamiento (ya terminado). */
+    fun markSaved(startedAt: Long, sessionId: Long) {
+        val s = _state.value
+        if (s.active && s.finished && s.startedAt == startedAt) _state.value = s.copy(sessionId = sessionId)
+    }
 
     fun stop() {
         _state.value = TimerState()

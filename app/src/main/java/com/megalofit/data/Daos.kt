@@ -22,6 +22,9 @@ interface ExerciseDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(exercise: Exercise): Long
 
+    @Query("SELECT id FROM exercises WHERE id IN (:ids)")
+    suspend fun existingIds(ids: List<Long>): List<Long>
+
     @Delete
     suspend fun delete(exercise: Exercise)
 }
@@ -73,4 +76,48 @@ interface RoutineDao {
 
     @Delete
     suspend fun deleteItem(item: RoutineItem)
+}
+
+@Dao
+interface HistoryDao {
+    @Query(
+        """
+        SELECT s.*,
+            (SELECT COUNT(*) FROM session_sets x WHERE x.sessionId = s.id) AS setCount,
+            (SELECT COALESCE(SUM(x.reps * x.weightKg), 0) FROM session_sets x
+                WHERE x.sessionId = s.id AND x.weightKg IS NOT NULL) AS volumeKg
+        FROM workout_sessions s ORDER BY s.startedAt DESC
+        """
+    )
+    fun observeSummaries(): Flow<List<SessionSummary>>
+
+    @Query("SELECT * FROM workout_sessions WHERE id = :id")
+    fun observeSession(id: Long): Flow<WorkoutSession?>
+
+    @Query("SELECT * FROM session_sets WHERE sessionId = :sessionId ORDER BY position")
+    fun observeSets(sessionId: Long): Flow<List<SessionSet>>
+
+    /** Las series de ese ejercicio en el último entrenamiento en que anotaste peso. */
+    @Query(
+        """
+        SELECT * FROM session_sets WHERE exerciseId = :exerciseId AND sessionId = (
+            SELECT x.sessionId FROM session_sets x JOIN workout_sessions s ON s.id = x.sessionId
+            WHERE x.exerciseId = :exerciseId AND x.weightKg IS NOT NULL
+            ORDER BY s.startedAt DESC LIMIT 1
+        ) ORDER BY position
+        """
+    )
+    suspend fun lastWeightedSets(exerciseId: Long): List<SessionSet>
+
+    @Insert
+    suspend fun insertSession(session: WorkoutSession): Long
+
+    @Insert
+    suspend fun insertSets(sets: List<SessionSet>)
+
+    @Update
+    suspend fun updateSet(set: SessionSet)
+
+    @Query("DELETE FROM workout_sessions WHERE id = :id")
+    suspend fun deleteSession(id: Long)
 }

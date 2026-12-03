@@ -15,6 +15,10 @@ Entrena a lo grande. 💪
   cambies de app o la CPU duerma. Notificación con cuenta atrás y botones Pausa / Saltar /
   Terminar, vibración y pitidos 3-2-1 al cambiar de fase.
 - Diseño oscuro, un solo acento lima, todo en `LazyVerticalGrid`.
+- **Historial**: cada entrenamiento se guarda solo al terminar (o al cortarlo a medias, si
+  hiciste alguna serie). Pestaña *Historial* con los entrenos y cuántos llevas esta semana; en
+  cada uno puedes anotar repeticiones y peso por serie. El peso se rellena con el de la última
+  vez que hiciste ese ejercicio, así que normalmente solo corriges lo que cambia.
 
 ## Cómo abrirlo
 
@@ -23,7 +27,7 @@ Entrena a lo grande. 💪
    dependencias (la primera vez tarda unos minutos). Si te pide generar el *Gradle wrapper*, acepta.
 3. Conecta tu móvil (con *Depuración USB* activada) o crea un emulador y pulsa ▶ Run.
 
-Tests del motor del temporizador: `app/src/test/.../WorkoutEngineTest.kt` (clic derecho → Run).
+Tests: `gradlew testDebugUnitTest` o, en Android Studio, clic derecho sobre `app/src/test` → Run.
 
 ## Estructura
 
@@ -41,7 +45,8 @@ app/src/main/java/com/megalofit/
   (800+ ejercicios con imágenes, dominio público, en inglés) o la API de [wger](https://wger.de)
   (multilingüe, incluye español, licencia CC-BY-SA). El catálogo ya ignora duplicados por nombre,
   así que se puede ampliar sin perder lo existente.
-- **Historial** de entrenamientos (registro de cada sesión, pesos usados, progresión).
+- **Progresión**: gráfica por ejercicio con el peso y el volumen a lo largo del tiempo (los datos
+  ya están en el historial).
 - **Música**:
   1. Fácil y sin SDK: botones play/pausa/siguiente que controlan *cualquier* reproductor
      (Spotify incluido) enviando eventos multimedia con `AudioManager.dispatchMediaKeyEvent`.

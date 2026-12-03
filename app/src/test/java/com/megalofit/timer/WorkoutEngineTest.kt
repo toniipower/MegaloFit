@@ -64,4 +64,27 @@ class WorkoutEngineTest {
         assertTrue(engine.tick())
         assertTrue(engine.state.value.finished)
     }
+
+    @Test
+    fun completedWorkStepsOnlyCountsSetsAlreadyPassed() {
+        engine.start(1, "R", steps)
+        assertEquals(emptyList<String>(), engine.state.value.completedWorkSteps().map { it.exerciseName })
+        engine.next(); engine.next() // en Flexiones: Plancha hecha
+        assertEquals(listOf("Plancha"), engine.state.value.completedWorkSteps().map { it.exerciseName })
+        engine.next(); engine.next() // fin
+        assertTrue(engine.state.value.finished)
+        assertEquals(listOf("Plancha", "Flexiones"), engine.state.value.completedWorkSteps().map { it.exerciseName })
+    }
+
+    @Test
+    fun markSavedOnlyAppliesToTheSameFinishedWorkout() {
+        engine.start(1, "R", steps, startedAt = 1_000)
+        engine.markSaved(1_000, 7) // aún no ha terminado
+        assertEquals(null, engine.state.value.sessionId)
+        repeat(4) { engine.next() }
+        engine.markSaved(999, 7) // otro entrenamiento
+        assertEquals(null, engine.state.value.sessionId)
+        engine.markSaved(1_000, 7)
+        assertEquals(7L, engine.state.value.sessionId)
+    }
 }

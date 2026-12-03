@@ -70,3 +70,77 @@ data class RoutineSummary(
     @Embedded val routine: Routine,
     val exerciseCount: Int,
 )
+
+// --- Historial -----------------------------------------------------------------------------
+
+/**
+ * Un entrenamiento hecho. Guarda una copia del nombre de la rutina para que el historial
+ * siga teniendo sentido aunque luego la renombres o la borres (routineId pasa a null).
+ */
+@Entity(
+    tableName = "workout_sessions",
+    foreignKeys = [
+        ForeignKey(
+            entity = Routine::class,
+            parentColumns = ["id"],
+            childColumns = ["routineId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [Index("routineId"), Index("startedAt")],
+)
+data class WorkoutSession(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val routineId: Long?,
+    val routineName: String,
+    /** Hora de reloj (epoch ms) a la que empezó. */
+    val startedAt: Long,
+    val endedAt: Long,
+    /** Tiempo activo, sin contar las pausas. */
+    val durationMs: Long,
+    /** false = lo terminaste antes de acabar la rutina. */
+    val completed: Boolean,
+)
+
+/** Una serie hecha dentro de un entrenamiento. Repeticiones y peso son editables después. */
+@Entity(
+    tableName = "session_sets",
+    foreignKeys = [
+        ForeignKey(
+            entity = WorkoutSession::class,
+            parentColumns = ["id"],
+            childColumns = ["sessionId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
+            entity = Exercise::class,
+            parentColumns = ["id"],
+            childColumns = ["exerciseId"],
+            onDelete = ForeignKey.SET_NULL,
+        ),
+    ],
+    indices = [Index("sessionId"), Index("exerciseId")],
+)
+data class SessionSet(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val sessionId: Long,
+    val exerciseId: Long?,
+    val exerciseName: String,
+    /** Orden dentro del entrenamiento. */
+    val position: Int,
+    val setNumber: Int,
+    /** Repeticiones hechas. 0 en series por tiempo. */
+    val reps: Int,
+    /** Segundos de trabajo. 0 en series por repeticiones. */
+    val workSeconds: Int,
+    /** null = sin peso (peso corporal o no anotado). */
+    val weightKg: Double?,
+) {
+    val isTimed: Boolean get() = workSeconds > 0
+}
+
+data class SessionSummary(
+    @Embedded val session: WorkoutSession,
+    val setCount: Int,
+    val volumeKg: Double,
+)

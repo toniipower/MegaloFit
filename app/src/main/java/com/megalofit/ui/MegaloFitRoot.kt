@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FitnessCenter
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -38,6 +39,8 @@ import com.megalofit.timer.TimerState
 import com.megalofit.timer.WorkoutTimer
 import com.megalofit.ui.catalog.CatalogScreen
 import com.megalofit.ui.components.rememberRepository
+import com.megalofit.ui.history.HistoryScreen
+import com.megalofit.ui.history.SessionScreen
 import com.megalofit.ui.routines.RoutineEditorScreen
 import com.megalofit.ui.routines.RoutinesScreen
 import com.megalofit.ui.theme.Ink
@@ -52,6 +55,9 @@ private object Routes {
     const val ROUTINE = "routine/{id}"
     const val PICK = "pick/{id}"
     const val WORKOUT = "workout"
+    const val HISTORY = "history"
+    const val SESSION = "session/{id}"
+    fun session(id: Long) = "session/$id"
     fun routine(id: Long) = "routine/$id"
     fun pick(id: Long) = "pick/$id"
 }
@@ -61,6 +67,7 @@ private data class Tab(val route: String, val label: String, val icon: ImageVect
 private val tabs = listOf(
     Tab(Routes.ROUTINES, "Rutinas", Icons.Default.GridView),
     Tab(Routes.CATALOG, "Catálogo", Icons.Default.FitnessCenter),
+    Tab(Routes.HISTORY, "Historial", Icons.Default.History),
 )
 
 @Composable
@@ -118,7 +125,19 @@ fun MegaloFitRoot(openWorkoutSignal: Int) {
                 )
             }
             composable(Routes.WORKOUT) {
-                WorkoutScreen(onClose = { nav.popBackStack() })
+                WorkoutScreen(
+                    onClose = { nav.popBackStack() },
+                    onOpenSession = { id ->
+                        nav.navigate(Routes.session(id)) { popUpTo(Routes.WORKOUT) { inclusive = true } }
+                    },
+                )
+            }
+            composable(Routes.HISTORY) {
+                HistoryScreen(onOpenSession = { nav.navigate(Routes.session(it)) })
+            }
+            composable(Routes.SESSION, arguments = listOf(navArgument("id") { type = NavType.LongType })) { e ->
+                val id = e.arguments?.getLong("id") ?: return@composable
+                SessionScreen(sessionId = id, onBack = { nav.popBackStack() })
             }
         }
     }
